@@ -87,7 +87,7 @@ $Config = @{
     # (Cert:\LocalMachine\Root). Pinning the thumbprint is recommended.
     TrustedRootCAs           = @(
         @{ Name = 'IdenTrust Commercial Root CA 1'; Thumbprint = 'DF717EAA4AD94EC9558499602D48DE5FBCF03A25' },
-        @{ Name = 'Sargent & Lundy Root CA'; Thumbprint = '' }
+        @{ Name = 'SNL Cloud PKI Root CA'; Thumbprint = '' }
     )
     # $false = exactly the CAs above must be ticked; any other ticked CA fails detection.
     AllowAdditionalTrustedRootCAs = $false
