@@ -3,10 +3,12 @@
     Intune Remediation - enforce wired IEEE 802.1X (EAP-TLS) for the Meraki NAC deployment.
 
 .DESCRIPTION
-    1. Confirms the computer account is a member (direct or nested) of the AD group
+    1. Confirms the computer has a physical wired (802.3) Ethernet adapter. If it has
+       none, the script stops there and returns -1.
+    2. Confirms the computer account is a member (direct or nested) of the AD group
        "MerakiNACCert_Machines". Devices that are not members are left untouched.
-    2. Makes sure the Wired AutoConfig service (dot3svc) is Automatic and Running.
-    3. For every physical wired (802.3) adapter, verifies on the adapter's
+    3. Makes sure the Wired AutoConfig service (dot3svc) is Automatic and Running.
+    4. For every physical wired (802.3) adapter, verifies on the adapter's
        Properties > Authentication tab that:
          - "Enable IEEE 802.1X authentication" is checked          (OneXEnabled   = true)
          - Method = "Microsoft: Smart Card or other certificate"   (EAP type      = 13 / EAP-TLS)
@@ -29,6 +31,7 @@
     Exit codes
         Detect    : 0 = compliant / not applicable, 1 = non-compliant (Intune runs remediation)
         Remediate : 0 = compliant after run,         1 = failed
+        Both      : -1 = no wired Ethernet adapter (nothing checked or changed)
 
     Log file (picked up by Intune "Collect diagnostics"):
         C:\ProgramData\Microsoft\IntuneManagementExtension\Logs\Meraki8021x.log
@@ -87,7 +90,7 @@ $Config = @{
     # (Cert:\LocalMachine\Root). Pinning the thumbprint is recommended.
     TrustedRootCAs           = @(
         @{ Name = 'IdenTrust Commercial Root CA 1'; Thumbprint = 'DF717EAA4AD94EC9558499602D48DE5FBCF03A25' },
-        @{ Name = 'SNL Cloud PKI Root CA'; Thumbprint = '' }
+        @{ Name = 'SaNL PCloud PKI Root CA'; Thumbprint = '' }
     )
     # $false = exactly the CAs above must be ticked; any other ticked CA fails detection.
     AllowAdditionalTrustedRootCAs = $false
@@ -95,13 +98,13 @@ $Config = @{
 }
 
 $Script:XmlNamespaces = @{
-    lan  = 'http://www.microsoft.com/networking/LAN/profile/v1'
-    onex = 'http://www.microsoft.com/networking/OneX/v1'
-    eh   = 'http://www.microsoft.com/provisioning/EapHostConfig'
-    ec   = 'http://www.microsoft.com/provisioning/EapCommon'
+    lan  = 'https://url.usb.m.mimecastprotect.com/s/FEVdCWWEXwuZRqp3c6fk7uoFd_F?domain=microsoft.com'
+    onex = 'https://url.usb.m.mimecastprotect.com/s/hCKBCXYG27cjVK6AfVhLpuWUTFr?domain=microsoft.com'
+    eh   = 'https://url.usb.m.mimecastprotect.com/s/BSufCYVJNQSmEl0YH9iJ8uxvjKG?domain=microsoft.com'
+    ec   = 'https://url.usb.m.mimecastprotect.com/s/0WBvCZZKNwiArgmvHysVmuBVdgF?domain=microsoft.com'
 }
-$Script:NsEapTls = 'http://www.microsoft.com/provisioning/EapTlsConnectionPropertiesV1'
-$Script:NsEapTls2 = 'http://www.microsoft.com/provisioning/EapTlsConnectionPropertiesV2'
+$Script:NsEapTls = 'https://url.usb.m.mimecastprotect.com/s/qCp0C1VoPYSx2GjgFYtpluVse7U?domain=microsoft.com'
+$Script:NsEapTls2 = 'https://url.usb.m.mimecastprotect.com/s/ICJfC2GpQgtWP3xrSMu37u5lOt5?domain=microsoft.com'
 $Script:EapTlsXPath = "//*[local-name()='EapType' and namespace-uri()='$Script:NsEapTls']"
 $Script:RequiredRootCAs = $null   # cache for Get-RequiredRootCA
 $Script:LogPath = $null
@@ -353,26 +356,26 @@ function Get-TemplateXmlString {
 
     return @"
 <?xml version="1.0"?>
-<LANProfile xmlns="http://www.microsoft.com/networking/LAN/profile/v1">
+<LANProfile xmlns="https://url.usb.m.mimecastprotect.com/s/FEVdCWWEXwuZRqp3c6fk7uoFd_F?domain=microsoft.com">
   <MSM>
     <security>
       <OneXEnforced>false</OneXEnforced>
       <OneXEnabled>true</OneXEnabled>
-      <OneX xmlns="http://www.microsoft.com/networking/OneX/v1">
+      <OneX xmlns="https://url.usb.m.mimecastprotect.com/s/hCKBCXYG27cjVK6AfVhLpuWUTFr?domain=microsoft.com">
         <cacheUserData>true</cacheUserData>
         $authMode
         <EAPConfig>
-          <EapHostConfig xmlns="http://www.microsoft.com/provisioning/EapHostConfig">
+          <EapHostConfig xmlns="https://url.usb.m.mimecastprotect.com/s/BSufCYVJNQSmEl0YH9iJ8uxvjKG?domain=microsoft.com">
             <EapMethod>
-              <Type xmlns="http://www.microsoft.com/provisioning/EapCommon">13</Type>
-              <VendorId xmlns="http://www.microsoft.com/provisioning/EapCommon">0</VendorId>
-              <VendorType xmlns="http://www.microsoft.com/provisioning/EapCommon">0</VendorType>
-              <AuthorId xmlns="http://www.microsoft.com/provisioning/EapCommon">0</AuthorId>
+              <Type xmlns="https://url.usb.m.mimecastprotect.com/s/0WBvCZZKNwiArgmvHysVmuBVdgF?domain=microsoft.com">13</Type>
+              <VendorId xmlns="https://url.usb.m.mimecastprotect.com/s/0WBvCZZKNwiArgmvHysVmuBVdgF?domain=microsoft.com">0</VendorId>
+              <VendorType xmlns="https://url.usb.m.mimecastprotect.com/s/0WBvCZZKNwiArgmvHysVmuBVdgF?domain=microsoft.com">0</VendorType>
+              <AuthorId xmlns="https://url.usb.m.mimecastprotect.com/s/0WBvCZZKNwiArgmvHysVmuBVdgF?domain=microsoft.com">0</AuthorId>
             </EapMethod>
-            <Config xmlns="http://www.microsoft.com/provisioning/EapHostConfig">
-              <Eap xmlns="http://www.microsoft.com/provisioning/BaseEapConnectionPropertiesV1">
+            <Config xmlns="https://url.usb.m.mimecastprotect.com/s/BSufCYVJNQSmEl0YH9iJ8uxvjKG?domain=microsoft.com">
+              <Eap xmlns="https://url.usb.m.mimecastprotect.com/s/GboyC3YqPjco6K83CYCZ0uQnb1a?domain=microsoft.com">
                 <Type>13</Type>
-                <EapType xmlns="http://www.microsoft.com/provisioning/EapTlsConnectionPropertiesV1">
+                <EapType xmlns="https://url.usb.m.mimecastprotect.com/s/qCp0C1VoPYSx2GjgFYtpluVse7U?domain=microsoft.com">
                   <CredentialsSource>
                     <CertificateStore>
                       <SimpleCertSelection>true</SimpleCertSelection>
@@ -384,8 +387,8 @@ function Get-TemplateXmlString {
                     $roots
                   </ServerValidation>
                   <DifferentUsername>false</DifferentUsername>
-                  <PerformServerValidation xmlns="http://www.microsoft.com/provisioning/EapTlsConnectionPropertiesV2">true</PerformServerValidation>
-                  <AcceptServerName xmlns="http://www.microsoft.com/provisioning/EapTlsConnectionPropertiesV2">false</AcceptServerName>
+                  <PerformServerValidation xmlns="https://url.usb.m.mimecastprotect.com/s/ICJfC2GpQgtWP3xrSMu37u5lOt5?domain=microsoft.com">true</PerformServerValidation>
+                  <AcceptServerName xmlns="https://url.usb.m.mimecastprotect.com/s/ICJfC2GpQgtWP3xrSMu37u5lOt5?domain=microsoft.com">false</AcceptServerName>
                 </EapType>
               </Eap>
             </Config>
@@ -985,6 +988,15 @@ function Invoke-Main {
 
     Write-EnvironmentInfo
 
+    # 1. Wired Ethernet NIC (first test: without one, nothing else applies)
+    $adapters = @(Get-WiredAdapter)
+    if ($adapters.Count -eq 0) {
+        Write-Log 'No physical wired Ethernet adapters found; nothing to do.'
+        $Script:Summary = 'NOT APPLICABLE: no wired Ethernet adapter'
+        return -1
+    }
+    Write-Log ('Wired adapters in scope: {0}' -f (($adapters | ForEach-Object { "'" + $_.Name + "'" }) -join ', '))
+
     if (-not (Test-IsElevated)) {
         if ($Mode -eq 'Remediate' -and -not $DryRun) {
             Write-Log 'Not running elevated. Deploy with "Run this script using the logged-on credentials" = No (SYSTEM).' 'ERROR'
@@ -994,7 +1006,7 @@ function Invoke-Main {
         Write-Log 'Not running elevated; results may be incomplete.' 'WARN'
     }
 
-    # 1. Group membership
+    # 2. Group membership
     if ($SkipGroupCheck) {
         Write-Log 'Group check skipped (-SkipGroupCheck).' 'WARN'
     }
@@ -1015,15 +1027,6 @@ function Invoke-Main {
 
     Write-CertificateDiagnostic
     $null = Get-RequiredRootCA   # resolve and log the required Trusted Root CAs once
-
-    # 2. Wired adapters
-    $adapters = @(Get-WiredAdapter)
-    if ($adapters.Count -eq 0) {
-        Write-Log 'No physical wired Ethernet adapters found; nothing to do.'
-        $Script:Summary = 'NOT APPLICABLE: no wired Ethernet adapter'
-        return 0
-    }
-    Write-Log ('Wired adapters in scope: {0}' -f (($adapters | ForEach-Object { "'" + $_.Name + "'" }) -join ', '))
 
     # 3. Wired AutoConfig service
     $issues = New-Object System.Collections.Generic.List[string]
